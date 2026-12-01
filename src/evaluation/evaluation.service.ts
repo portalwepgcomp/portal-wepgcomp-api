@@ -23,6 +23,7 @@ export class EvaluationService {
                 id: true,
                 name: true,
                 isActive: true,
+                evaluationOpen: true,
                 isEvaluationRestrictToLoggedUsers: true,
               },
             },
@@ -77,6 +78,12 @@ export class EvaluationService {
       if (!submission.eventEdition.isActive) {
         throw new AppException(
           'Esta edição não está aberta para avaliações.',
+          403,
+        );
+      }
+      if (!submission.eventEdition.evaluationOpen) {
+        throw new AppException(
+          'Esta edição está fechada para avaliações.',
           403,
         );
       }
@@ -137,15 +144,27 @@ export class EvaluationService {
 
   async create(evaluations: CreateEvaluationDto[]) {
     const results: any[] = [];
+    const submissions = new Set(
+      evaluations.map((evaluation) => evaluation.submissionId),
+    );
 
-    for (const evaluation of evaluations) {
-      const presentation = await this.prisma.submission.findUnique({
-        where: { id: evaluation.submissionId },
+    for (const submissionId of submissions) {
+      const submission = await this.prisma.submission.findUnique({
+        where: { id: submissionId },
+        include: { eventEdition: { select: { evaluationOpen: true } } },
       });
-      if (!presentation) {
+      if (!submission) {
         throw new AppException('Apresentação não encontrada.', 404);
       }
+      if (!submission.eventEdition.evaluationOpen) {
+        throw new AppException(
+          'Esta edição está fechada para avaliações.',
+          403,
+        );
+      }
+    }
 
+    for (const evaluation of evaluations) {
       const user = await this.prisma.userAccount.findUnique({
         where: { id: evaluation.userId },
       });

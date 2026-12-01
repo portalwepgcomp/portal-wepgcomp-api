@@ -10,6 +10,9 @@ import { EventEditionResponseDto } from './dto/event-edition-response';
 import { NotFoundException } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UserLevelGuard } from '../auth/guards/user-level.guard';
+import { UserLevel } from '@prisma/client';
+import { validateSync } from 'class-validator';
+import { UpdateEvaluationOpenDto } from './dto/update-evaluation-open.dto';
 
 describe('EventEditionController', () => {
   let controller: EventEditionController;
@@ -22,6 +25,7 @@ describe('EventEditionController', () => {
     getById: jest.fn(),
     update: jest.fn(),
     setActive: jest.fn(),
+    setEvaluationOpen: jest.fn(),
     delete: jest.fn(),
     getByYear: jest.fn(),
   };
@@ -181,6 +185,39 @@ describe('EventEditionController', () => {
       const result = await controller.setActive('1');
       expect(result).toEqual(activeEvent);
       expect(service.setActive).toHaveBeenCalledWith('1');
+    });
+  });
+
+  describe('setEvaluationOpen', () => {
+    it('delegates the edition ID and boolean state to the service', async () => {
+      const result = { id: 'edition-1', evaluationOpen: false };
+      jest.spyOn(service, 'setEvaluationOpen').mockResolvedValue(result);
+
+      await expect(
+        controller.setEvaluationOpen('edition-1', { evaluationOpen: false }),
+      ).resolves.toBe(result);
+      expect(service.setEvaluationOpen).toHaveBeenCalledWith(
+        'edition-1',
+        false,
+      );
+    });
+
+    it('validates a boolean DTO and restricts the route to administrators', () => {
+      const validDto = Object.assign(new UpdateEvaluationOpenDto(), {
+        evaluationOpen: true,
+      });
+      const invalidDto = Object.assign(new UpdateEvaluationOpenDto(), {
+        evaluationOpen: 'false',
+      });
+
+      expect(validateSync(validDto)).toHaveLength(0);
+      expect(validateSync(invalidDto)).not.toHaveLength(0);
+      expect(
+        Reflect.getMetadata(
+          'levels',
+          EventEditionController.prototype.setEvaluationOpen,
+        ),
+      ).toEqual([UserLevel.Admin]);
     });
   });
 
