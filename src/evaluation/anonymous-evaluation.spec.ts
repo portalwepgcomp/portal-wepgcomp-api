@@ -20,6 +20,7 @@ describe('Anonymous evaluations — HTTP, validation and permissions', () => {
   let token: string;
   let restricted: boolean;
   let active: boolean;
+  let evaluationOpen: boolean;
   const prisma = {
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),
@@ -46,6 +47,7 @@ describe('Anonymous evaluations — HTTP, validation and permissions', () => {
     id: 'edition-99',
     name: 'Edição de teste',
     isActive: active,
+    evaluationOpen,
     isEvaluationRestrictToLoggedUsers: restricted,
   });
 
@@ -73,6 +75,7 @@ describe('Anonymous evaluations — HTTP, validation and permissions', () => {
     jest.resetAllMocks();
     restricted = false;
     active = true;
+    evaluationOpen = true;
     prisma.$transaction.mockImplementation((callback) => callback(prisma));
     prisma.$queryRaw.mockResolvedValue([]);
     prisma.submission.findUnique.mockImplementation(async () => ({
@@ -151,6 +154,19 @@ describe('Anonymous evaluations — HTTP, validation and permissions', () => {
     expect(prisma.evaluation.create).not.toHaveBeenCalled();
   });
 
+  it('rejects anonymous new and repeat votes when evaluations are closed', async () => {
+    evaluationOpen = false;
+    prisma.evaluation.findFirst.mockResolvedValue({ id: 'previous-anonymous' });
+
+    await request(app.getHttpServer())
+      .put('/evaluations/anonymous')
+      .send(body())
+      .expect(403);
+
+    expect(prisma.evaluation.create).not.toHaveBeenCalled();
+    expect(prisma.evaluation.update).not.toHaveBeenCalled();
+  });
+
   it.each([false, true])(
     'keeps authenticated voting working when restricted=%s',
     async (value) => {
@@ -166,6 +182,20 @@ describe('Anonymous evaluations — HTTP, validation and permissions', () => {
       });
     },
   );
+
+  it('rejects authenticated new and repeat votes when evaluations are closed', async () => {
+    evaluationOpen = false;
+    prisma.evaluation.findFirst.mockResolvedValue({ id: 'previous-vote' });
+
+    await request(app.getHttpServer())
+      .put('/evaluations')
+      .set('Authorization', `Bearer ${token}`)
+      .send([{ ...body().evaluations[0], userId }])
+      .expect(403);
+
+    expect(prisma.evaluation.update).not.toHaveBeenCalled();
+    expect(prisma.evaluation.createMany).not.toHaveBeenCalled();
+  });
 
   it.each([false, true])(
     'keeps private queries protected when restricted=%s',
@@ -200,6 +230,7 @@ describe('Anonymous evaluations — HTTP, validation and permissions', () => {
       expect(response.body.eventEdition.isEvaluationRestrictToLoggedUsers).toBe(
         value,
       );
+      expect(response.body.eventEdition.evaluationOpen).toBe(true);
       expect(response.body.criteria).toHaveLength(value ? 0 : 1);
       expect(Object.keys(response.body).sort()).toEqual([
         'authorName',

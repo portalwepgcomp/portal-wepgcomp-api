@@ -27,6 +27,7 @@ import { Public, UserLevels } from '../auth/decorators/user-level.decorator';
 import { ApiBearerAuth, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { EventEditionResponseDto } from './dto/event-edition-response';
 import { UpdateRegistrationOpenDto } from './dto/update-registration-open.dto';
+import { UpdateEvaluationOpenDto } from './dto/update-evaluation-open.dto';
 
 @Controller('event')
 @UseGuards(JwtAuthGuard, UserLevelGuard)
@@ -134,6 +135,19 @@ export class EventEditionController {
     return await this.eventEditionService.setRegistrationOpen(
       id,
       updateRegistrationOpenDto.registrationOpen,
+    );
+  }
+
+  @Patch('evaluations-open/:id')
+  @UserLevels(UserLevel.Admin)
+  @ApiBearerAuth()
+  async setEvaluationOpen(
+    @Param('id') id: string,
+    @Body() updateEvaluationOpenDto: UpdateEvaluationOpenDto,
+  ) {
+    return await this.eventEditionService.setEvaluationOpen(
+      id,
+      updateEvaluationOpenDto.evaluationOpen,
     );
   }
 

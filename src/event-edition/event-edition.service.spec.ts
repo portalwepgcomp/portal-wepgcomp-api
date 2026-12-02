@@ -454,6 +454,35 @@ describe('EventEditionService', () => {
     });
   });
 
+  describe('setEvaluationOpen', () => {
+    it('updates the voting state for the requested edition', async () => {
+      const updatedEdition = { id: 'edition-1', evaluationOpen: false };
+      mockPrismaService.eventEdition.update.mockResolvedValue(updatedEdition);
+
+      await expect(service.setEvaluationOpen('edition-1', false)).resolves.toBe(
+        updatedEdition,
+      );
+      expect(mockPrismaService.eventEdition.update).toHaveBeenCalledWith({
+        where: { id: 'edition-1' },
+        data: { evaluationOpen: false },
+        select: { id: true, evaluationOpen: true },
+      });
+    });
+
+    it('returns not found when the edition does not exist', async () => {
+      mockPrismaService.eventEdition.update.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Record not found', {
+          code: 'P2025',
+          clientVersion: '5.20.0',
+        }),
+      );
+
+      await expect(service.setEvaluationOpen('missing', false)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
   describe('getAll', () => {
     it('should return all event editions', async () => {
       const events = [

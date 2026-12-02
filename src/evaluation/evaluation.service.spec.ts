@@ -43,7 +43,10 @@ describe('EvaluationService', () => {
       findMany: jest.fn().mockResolvedValue(mockEvaluations),
     },
     submission: {
-      findUnique: jest.fn().mockResolvedValue({ id: 'submission1' }), // Mock for presentations
+      findUnique: jest.fn().mockResolvedValue({
+        id: 'submission1',
+        eventEdition: { evaluationOpen: true },
+      }), // Mock for presentations
     },
     userAccount: {
       findUnique: jest.fn().mockResolvedValue({ id: 'user1' }), // Mock for users
@@ -90,6 +93,7 @@ describe('EvaluationService', () => {
 
       expect(mockPrismaService.submission.findUnique).toHaveBeenCalledWith({
         where: { id: 'submission1' },
+        include: { eventEdition: { select: { evaluationOpen: true } } },
       });
       expect(mockPrismaService.userAccount.findUnique).toHaveBeenCalledWith({
         where: { id: 'user1' },

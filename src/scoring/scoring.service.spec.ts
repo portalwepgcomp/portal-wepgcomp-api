@@ -20,6 +20,7 @@ const createMockEventEdition = (partialEvent: Partial<any>) => {
     submissionDeadline: new Date(),
     isActive: true,
     registrationOpen: false,
+    evaluationOpen: true,
     isEvaluationRestrictToLoggedUsers: true,
     presentationDuration: 20,
     presentationsPerPresentationBlock: 6,

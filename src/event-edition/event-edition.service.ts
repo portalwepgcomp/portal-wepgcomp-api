@@ -665,6 +665,28 @@ export class EventEditionService {
       throw error;
     }
   }
+
+  async setEvaluationOpen(id: string, evaluationOpen: boolean) {
+    try {
+      return await this.prismaClient.eventEdition.update({
+        where: { id },
+        data: { evaluationOpen },
+        select: { id: true, evaluationOpen: true },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new NotFoundException(
+          'Não existe nenhum evento com esse identificador',
+        );
+      }
+
+      throw error;
+    }
+  }
+
   async setActive(id: string) {
     const event = await this.prismaClient.eventEdition.findUnique({
       where: {

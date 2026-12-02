@@ -38,6 +38,9 @@ export class EventEditionResponseDto {
   registrationOpen: boolean;
 
   @Expose()
+  evaluationOpen: boolean;
+
+  @Expose()
   isEvaluationRestrictToLoggedUsers: boolean;
 
   @Expose()
